@@ -1,7 +1,11 @@
 import {connectStore} from './store.js';
 import {createApp} from './app.js';
 const port=Number(process.env.PORT||3000);
+const host=process.env.HOST||'127.0.0.1';
+const origin=process.env.APP_ORIGIN||process.env.RENDER_EXTERNAL_URL||`http://localhost:${port}`;
+const trustProxy=Number(process.env.TRUST_PROXY_HOPS||0);
+if(!Number.isInteger(trustProxy)||trustProxy<0)throw new Error('TRUST_PROXY_HOPS must be a non-negative integer.');
 const store=await connectStore(process.env.MONGODB_URI||'mongodb://127.0.0.1:27017/relay');
-const runtime=createApp({store,secret:process.env.JWT_SECRET,origin:process.env.APP_ORIGIN||`http://localhost:${port}`,production:process.env.NODE_ENV==='production'});
-runtime.server.listen(port,'127.0.0.1',()=>console.log(`Relay is ready at http://localhost:${port}`));
+const runtime=createApp({store,secret:process.env.JWT_SECRET,origin,trustProxy,production:process.env.NODE_ENV==='production'});
+runtime.server.listen(port,host,()=>console.log(`Relay is ready at ${origin}`));
 for(const signal of ['SIGINT','SIGTERM'])process.on(signal,async()=>{await runtime.close();await store.close();process.exit(0);});

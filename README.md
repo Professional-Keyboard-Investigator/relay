@@ -80,4 +80,16 @@ History uses `before` (ISO date) and `beforeId` (message ID) together, from the 
 
 ## Deployment notes
 
-Use HTTPS, `NODE_ENV=production`, a strong secret, and an exact `APP_ORIGIN` on a Node host. The server binds to loopback for a reverse proxy. Keep database credentials in environment variables. A single Node process owns presence and delivery; multiple instances need a shared event bus. JWTs expire after one day; logout clears the browser cookie, but there is no server-side revocation list. Account verification, password recovery, attachments, read receipts, end-to-end encryption, and horizontal scaling are outside this implementation. A check mark means saved, not read.
+Use HTTPS, `NODE_ENV=production`, a strong secret, and an exact `APP_ORIGIN` on a Node host. The server binds to loopback by default; set `HOST=0.0.0.0` on Render. `TRUST_PROXY_HOPS=1` trusts Render’s single reverse proxy so rate limits use client IP addresses. Only set this when requests must pass through that proxy. Keep database credentials in environment variables. A single Node process owns presence and delivery; multiple instances need a shared event bus. JWTs expire after one day; logout clears the browser cookie, but there is no server-side revocation list. Account verification, password recovery, attachments, read receipts, end-to-end encryption, and horizontal scaling are outside this implementation. A check mark means saved, not read.
+
+## Deploy on Render with MongoDB Atlas
+
+The included `render.yaml` creates a **Free** Node web service. It installs locked dependencies with `npm ci`, generates `JWT_SECRET`, enables secure cookies, and uses `/healthz` for health checks. `RENDER_EXTERNAL_URL` supplies the application origin automatically unless `APP_ORIGIN` is explicitly set. For a custom domain, set `APP_ORIGIN` to its exact HTTPS origin.
+
+1. Create a **Free (M0)** MongoDB Atlas cluster and a database user with read/write access to the `relay` database.
+2. In Render, create a Blueprint from this private GitHub repository and grant Render access to it.
+3. Supply `MONGODB_URI` as a secret environment variable, with `/relay` before the query string in the Atlas connection URI. URL-encode special characters in the database password. Never commit this value.
+4. Allow the Render service’s outbound IP ranges in the Atlas network access list.
+5. Wait for a successful deployment and open the Render HTTPS URL. Register two accounts in separate browser sessions and verify messaging before sharing it.
+
+The free Render service sleeps after 15 minutes without inbound traffic; opening it again can take time. Accounts and messages live in Atlas and survive application restarts. This blueprint does not create the Atlas cluster itself.

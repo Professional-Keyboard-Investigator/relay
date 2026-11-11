@@ -8,10 +8,12 @@ import {randomUUID} from 'node:crypto';
 import {createServer} from 'node:http';
 import {WebSocketServer,WebSocket} from 'ws';
 import {fileURLToPath} from 'node:url';
-export function createApp({store,secret,origin,production=false}) {
+export function createApp({store,secret,origin,production=false,trustProxy=0}) {
  if(!secret||secret.length<32||secret.startsWith('replace-')) throw new Error('Set a random JWT_SECRET of at least 32 characters.');
  const app=express(),server=createServer(app),wss=new WebSocketServer({noServer:true,maxPayload:2048});
  const peers=new Map();
+ app.set('trust proxy',trustProxy);
+ app.get('/healthz',(_req,res)=>res.json({ok:true}));
  app.use(helmet({contentSecurityPolicy:{directives:{'script-src':["'self'"],'connect-src':["'self'"],'img-src':["'self'","data:"],'upgrade-insecure-requests':production?[]:null}}}));
  app.use(express.json({limit:'12kb'}));
  app.use('/api',rateLimit({windowMs:60000,limit:180,standardHeaders:true,legacyHeaders:false}));

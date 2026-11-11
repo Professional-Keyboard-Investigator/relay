@@ -29,3 +29,18 @@ test('Registration, sessions, validation, private history, and real-time deliver
  const people=await request('/users',{cookie:alice.cookie});assert.ok(people.data.users.some(u=>u.id===bob.data.user.id));assert.ok(!JSON.stringify(people.data).includes('password'));
  const logout=await request('/auth/logout',{cookie:bob.cookie,body:{}});assert.equal(logout.status,200);assert.equal(logout.cookie,'relay_session=');
 });
+
+test('Hosted health checks, proxy IPs, and secure sessions',async t=>{
+ const origin='https://relay.example.com';
+ const runtime=createApp({store:memoryStore(),secret:'test-secret-at-least-32-characters-long',origin,production:true,trustProxy:1});
+ runtime.app.get('/test-client-ip',(req,res)=>res.json({ip:req.ip}));
+ runtime.server.listen(0,'127.0.0.1');await once(runtime.server,'listening');t.after(()=>runtime.close());
+ const base=`http://127.0.0.1:${runtime.server.address().port}`;
+ assert.deepEqual(await (await fetch(base+'/healthz')).json(),{ok:true});
+ const ip=await fetch(base+'/test-client-ip',{headers:{'X-Forwarded-For':'198.51.100.8, 203.0.113.9'}});
+ assert.equal((await ip.json()).ip,'203.0.113.9');
+ const registration=await fetch(base+'/api/auth/register',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','X-Forwarded-For':'203.0.113.9'},body:JSON.stringify({name:'Hosted User',email:'hosted@example.com',password:'correct horse battery'})});
+ assert.equal(registration.status,200);
+ assert.match(registration.headers.get('set-cookie'),/; Secure/);
+ assert.match(registration.headers.get('set-cookie'),/; HttpOnly/);
+});
