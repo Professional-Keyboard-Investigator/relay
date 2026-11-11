@@ -36,7 +36,7 @@ Open http://localhost:3000. Register an account, then open a separate browser pr
 - Registration and login with bcrypt cost 12 and JWTs in HttpOnly, SameSite cookies.
 - One-to-one messaging, persisted history with indexed cursor pagination, and authenticated WebSocket delivery.
 - Online presence, typing indicators, automatic reconnect, conversation search, and loaded-message search.
-- Responsive layout, keyboard sending, draft preservation between chats, and mobile navigation.
+- Responsive layout with independently scrolling messages and a fixed chat header/composer, automatic scrolling to the latest message when opening a chat or sending/receiving messages, keyboard sending, draft preservation between chats, and mobile navigation. Loading older messages preserves the reading position.
 - Server-side validation, origin checks, request rate limits, bounded payloads, and a Content Security Policy.
 - A clearly labeled offline demo with fictional contacts and browser-local messages. The demo never pretends to authenticate or contact real people.
 
